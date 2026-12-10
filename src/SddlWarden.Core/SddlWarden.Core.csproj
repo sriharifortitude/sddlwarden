@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>SddlWarden</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SddlWarden.Tests" />
+    <InternalsVisibleTo Include="SddlWarden.Oracle" />
+  </ItemGroup>
+
+</Project>
