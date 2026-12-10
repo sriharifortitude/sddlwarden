@@ -28,15 +28,16 @@ public static class AccessCheck
     /// <summary>What a NULL or absent DACL grants when there is no generic mapping to take GenericAll from.</summary>
     public const uint AllStandardAndSpecific = 0x1FFFFF;
 
-    public static uint MaximumAllowed(SecurityDescriptor sd, AccessToken token, GenericMapping? mapping = null) =>
-        MaximumAllowed(sd, token, [], mapping)[0];
+    public static uint MaximumAllowed(SecurityDescriptor sd, AccessToken token, uint? genericAll = null) =>
+        MaximumAllowed(sd, token, [], genericAll)[0];
 
     /// <summary>
     /// The access granted to each node of <paramref name="objectTypes"/> (or, with no list, to the
-    /// object as a whole). Generic rights in ACEs are mapped first when <paramref name="mapping"/>
-    /// is given; Windows does that when a descriptor is assigned to an object, not when it checks.
+    /// object as a whole). ACE masks are used as written, generic bits included, as AccessCheck
+    /// uses them; see <see cref="Assignment"/> for the mapping Windows applies when a descriptor is
+    /// set. A NULL or absent DACL grants <paramref name="genericAll"/>, the type's GenericAll.
     /// </summary>
-    public static uint[] MaximumAllowed(SecurityDescriptor sd, AccessToken token, IReadOnlyList<ObjectTypeNode> objectTypes, GenericMapping? mapping = null)
+    public static uint[] MaximumAllowed(SecurityDescriptor sd, AccessToken token, IReadOnlyList<ObjectTypeNode> objectTypes, uint? genericAll = null)
     {
         ArgumentNullException.ThrowIfNull(sd);
         ArgumentNullException.ThrowIfNull(token);
@@ -48,7 +49,7 @@ public static class AccessCheck
 
         if (sd.Dacl is null || sd.Dacl.IsNull)
         {
-            Array.Fill(granted, mapping?.All ?? AllStandardAndSpecific);
+            Array.Fill(granted, genericAll ?? AllStandardAndSpecific);
             return granted;
         }
 
@@ -70,7 +71,7 @@ public static class AccessCheck
             {
                 continue;
             }
-            var mask = mapping?.Map(ace.Mask) ?? ace.Mask;
+            var mask = ace.Mask;
             int target;
             if (ace.ObjectType is not { } type || (ace.Type != AceType.AccessAllowedObject && ace.Type != AceType.AccessDeniedObject))
             {
