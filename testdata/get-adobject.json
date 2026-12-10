@@ -1,0 +1,29 @@
+[
+  {
+    "DistinguishedName": "DC=example,DC=org",
+    "Name": "example",
+    "ObjectClass": "domainDNS",
+    "ObjectSid": { "BinaryLength": 24, "AccountDomainSid": "S-1-5-21-1000-2000-3000", "Value": "S-1-5-21-1000-2000-3000" },
+    "nTSecurityDescriptor": {
+      "Sddl": "O:BAG:BAD:AI(OA;;CR;1131f6aa-9c07-11d1-f79f-00c04fc2dcd2;;DD)(OA;;CR;1131f6ad-9c07-11d1-f79f-00c04fc2dcd2;;DD)(OA;;CR;1131f6aa-9c07-11d1-f79f-00c04fc2dcd2;;BA)(OA;;CR;1131f6ad-9c07-11d1-f79f-00c04fc2dcd2;;BA)(OA;;CR;1131f6aa-9c07-11d1-f79f-00c04fc2dcd2;;S-1-5-21-1000-2000-3000-1120)(OA;;CR;1131f6ad-9c07-11d1-f79f-00c04fc2dcd2;;S-1-5-21-1000-2000-3000-1120)(A;;RPLCLORC;;;AU)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;SY)"
+    }
+  },
+  {
+    "DistinguishedName": "CN=Domain Admins,CN=Users,DC=example,DC=org",
+    "Name": "Domain Admins",
+    "ObjectClass": "group",
+    "ObjectSid": { "BinaryLength": 28, "AccountDomainSid": "S-1-5-21-1000-2000-3000", "Value": "S-1-5-21-1000-2000-3000-512" },
+    "nTSecurityDescriptor": {
+      "Sddl": "O:DAG:DAD:P(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;DA)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;SY)(A;;RPLCLORC;;;AU)(OA;;WP;bf9679c0-0de6-11d0-a285-00aa003049e2;;S-1-5-21-1000-2000-3000-1121)"
+    }
+  },
+  {
+    "DistinguishedName": "CN=Build Service,OU=Service Accounts,DC=example,DC=org",
+    "Name": "Build Service",
+    "ObjectClass": "user",
+    "ObjectSid": { "BinaryLength": 28, "AccountDomainSid": "S-1-5-21-1000-2000-3000", "Value": "S-1-5-21-1000-2000-3000-1130" },
+    "nTSecurityDescriptor": {
+      "Sddl": "O:DAG:DUD:AI(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;DA)(A;;RPLCLORC;;;AU)(OA;;CR;00299570-246d-11d0-a768-00aa006e0529;;S-1-5-21-1000-2000-3000-1122)(OA;;RP;4c164200-20c0-11d0-a768-00aa006e0529;;AU)"
+    }
+  }
+]

@@ -1,0 +1,5 @@
+# One descriptor per line: label, a tab, then the SDDL. Get-Acl writes them with
+#   Get-Acl C:\Builds\* | ForEach-Object { "$($_.Path -replace ".*::")`t$($_.Sddl)" }
+C:\Builds\drop	O:BAG:SYD:PAI(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)(A;OICI;0x1301bf;;;AU)
+C:\Builds\tools	O:BAG:SYD:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)(D;OICI;FW;;;S-1-5-21-1000-2000-3000-1105)
+C:\Builds\public	O:WDG:WDD:P(A;OICI;FR;;;WD)(A;OICI;FR;;;BU)

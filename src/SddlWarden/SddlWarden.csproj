@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>SddlWarden.Cli</RootNamespace>
+    <AssemblyName>sddlwarden</AssemblyName>
+    <Version>0.1.0</Version>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>sddlwarden</ToolCommandName>
+    <PackageId>SddlWarden</PackageId>
+    <Authors>Sri Hari Manikandan</Authors>
+    <Description>Read Windows security descriptors (SDDL) and work out who can actually do what, with the same access check Windows runs, and which grants are dangerous.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/sriharifortitude/sddlwarden</RepositoryUrl>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SddlWarden.Core\SddlWarden.Core.csproj" />
+    <InternalsVisibleTo Include="SddlWarden.Tests" />
+  </ItemGroup>
+
+</Project>

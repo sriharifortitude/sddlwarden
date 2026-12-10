@@ -1,0 +1,14 @@
+[
+  {
+    "Path": "Microsoft.PowerShell.Core\\FileSystem::C:\\Builds\\drop",
+    "Owner": "BUILTIN\\Administrators",
+    "Group": "NT AUTHORITY\\SYSTEM",
+    "Sddl": "O:BAG:SYD:PAI(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)(A;OICI;0x1301bf;;;AU)"
+  },
+  {
+    "Path": "Microsoft.PowerShell.Core\\Registry::HKEY_LOCAL_MACHINE\\SOFTWARE\\ExampleVendor\\Agent",
+    "Owner": "BUILTIN\\Administrators",
+    "Group": "NT AUTHORITY\\SYSTEM",
+    "Sddl": "O:BAG:SYD:PAI(A;CI;KA;;;BA)(A;CI;KA;;;SY)(A;CI;KR;;;BU)(A;CI;0x30006;;;BU)"
+  }
+]
