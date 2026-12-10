@@ -4,5 +4,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/SddlWarden.Oracle/SddlWarden.Oracle.csproj" />
+    <Project Path="tests/SddlWarden.Tests/SddlWarden.Tests.csproj" />
   </Folder>
 </Solution>
