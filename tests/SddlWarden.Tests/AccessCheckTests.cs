@@ -25,6 +25,7 @@ public class AccessCheckTests
     [InlineData("O:BAD:(OA;;0x3;bf9679c0-0de6-11d0-a285-00aa003049e2;;WD)", 0u)]
     [InlineData("O:BAD:(OA;;0x3;;bf9679c0-0de6-11d0-a285-00aa003049e2;WD)", 0x3u)]
     [InlineData("O:BAD:(A;;0x3;;;PS)", 0u)]
+    [InlineData("O:BAD:(D;;0x1;;;WD)(D;;0x1;;;WD)(A;;0x3;;;WD)", 0x2u)]
     public void Reads_ACEs_in_order_and_skips_what_does_not_apply(string sddl, uint expected)
     {
         Assert.Equal(expected, Check(sddl, WellKnownSids.Everyone));
@@ -95,6 +96,28 @@ public class AccessCheckTests
     }
 
     [Fact]
+    public void A_deny_on_a_property_reaches_the_root_and_only_the_rights_it_names()
+    {
+        Assert.Equal([0x20u, 0x20u, 0x20u, 0x30u], Typed($"(OD;;RP;{PropA};;WD)(A;;RPWP;;;WD)"));
+    }
+
+    [Fact]
+    public void An_object_ACE_for_the_root_type_applies_to_the_root_and_below()
+    {
+        Assert.Equal([0x10u, 0x10u, 0x10u, 0x10u], Typed($"(OA;;RP;{Root};;WD)"));
+    }
+
+    [Fact]
+    public void Null_arguments_are_refused()
+    {
+        var sd = SddlParser.Parse("O:BA");
+        Assert.Throws<ArgumentNullException>(() => AccessCheck.MaximumAllowed(null!, AccessToken.Of()));
+        Assert.Throws<ArgumentNullException>(() => AccessCheck.MaximumAllowed(sd, null!));
+        Assert.Throws<ArgumentNullException>(() => AccessCheck.MaximumAllowed(sd, AccessToken.Of(), (IReadOnlyList<ObjectTypeNode>)null!));
+        Assert.Throws<ArgumentNullException>(() => Assignment.Apply(null!, ObjectKind.File));
+    }
+
+    [Fact]
     public void An_object_ACE_without_an_object_type_applies_to_the_whole_object()
     {
         Assert.Equal([0x10u, 0x10u, 0x10u, 0x10u], Typed($"(OA;;RP;;{Root};WD)"));
@@ -124,6 +147,9 @@ public class AccessCheckTests
     [InlineData(ObjectKind.Service, 0x80000000u, 0x2008Du)]
     [InlineData(ObjectKind.DirectoryObject, 0x40000000u, 0x20028u)]
     [InlineData(ObjectKind.DirectoryObject, 0x10000001u, 0xF01FFu)]
+    [InlineData(ObjectKind.File, 0xC0000000u, 0x12019Fu)]
+    [InlineData(ObjectKind.RegistryKey, 0xA0000000u, 0x20039u)]
+    [InlineData(ObjectKind.Service, 0x60000000u, 0x20172u)]
     public void Generic_mappings_are_the_types_own(ObjectKind kind, uint generic, uint mapped)
     {
         Assert.Equal(mapped, ObjectKinds.MappingOf(kind).Map(generic));
@@ -138,5 +164,16 @@ public class AccessCheckTests
         Assert.Equal(["CHANGE_CONFIG", "0x8000000"], ObjectKinds.Names(ObjectKind.Service, 0x8000002));
         Assert.Equal(["CONTROL_ACCESS", "GENERIC_ALL"], ObjectKinds.Names(ObjectKind.DirectoryObject, 0x10000100));
         Assert.Empty(ObjectKinds.Names(ObjectKind.File, 0));
+    }
+
+    [Fact]
+    public void Every_right_has_its_name()
+    {
+        Assert.Equal(["READ_DATA", "WRITE_DATA", "APPEND_DATA", "READ_EA", "WRITE_EA", "EXECUTE", "DELETE_CHILD", "READ_ATTRIBUTES", "WRITE_ATTRIBUTES"], ObjectKinds.Names(ObjectKind.File, 0x1FF));
+        Assert.Equal(["LIST_DIRECTORY", "ADD_FILE", "ADD_SUBDIRECTORY", "READ_EA", "WRITE_EA", "TRAVERSE", "DELETE_CHILD", "READ_ATTRIBUTES", "WRITE_ATTRIBUTES"], ObjectKinds.Names(ObjectKind.Directory, 0x1FF));
+        Assert.Equal(["QUERY_VALUE", "SET_VALUE", "CREATE_SUB_KEY", "ENUMERATE_SUB_KEYS", "NOTIFY", "CREATE_LINK", "WOW64_64KEY", "WOW64_32KEY"], ObjectKinds.Names(ObjectKind.RegistryKey, 0x33F));
+        Assert.Equal(["QUERY_CONFIG", "CHANGE_CONFIG", "QUERY_STATUS", "ENUMERATE_DEPENDENTS", "START", "STOP", "PAUSE_CONTINUE", "INTERROGATE", "USER_DEFINED_CONTROL"], ObjectKinds.Names(ObjectKind.Service, 0x1FF));
+        Assert.Equal(["CREATE_CHILD", "DELETE_CHILD", "LIST_CHILDREN", "SELF_WRITE", "READ_PROPERTY", "WRITE_PROPERTY", "DELETE_TREE", "LIST_OBJECT", "CONTROL_ACCESS"], ObjectKinds.Names(ObjectKind.DirectoryObject, 0x1FF));
+        Assert.Equal(["DELETE", "READ_CONTROL", "WRITE_DAC", "WRITE_OWNER", "SYNCHRONIZE", "ACCESS_SYSTEM_SECURITY", "MAXIMUM_ALLOWED", "GENERIC_ALL", "GENERIC_EXECUTE", "GENERIC_WRITE", "GENERIC_READ"], ObjectKinds.Names(ObjectKind.File, 0xF31F0000));
     }
 }
