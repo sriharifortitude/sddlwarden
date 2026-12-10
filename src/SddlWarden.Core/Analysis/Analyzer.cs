@@ -10,7 +10,7 @@ public sealed record Target(ObjectKind Kind, string? ObjectClass = null, Sid? Ob
 public sealed record Finding(Rule Rule, Severity Severity, string Message, int? AceIndex = null, Sid? Principal = null);
 
 /// <summary>What one principal (with the groups it implies) can do. ObjectRights lists rights held only on a property, property set or extended right.</summary>
-public sealed record PrincipalAccess(Sid Principal, string Display, uint Rights, IReadOnlyList<string> Names, IReadOnlyList<string> ObjectRights);
+public sealed record PrincipalAccess(Sid? Principal, string Display, uint Rights, IReadOnlyList<string> Names, IReadOnlyList<string> ObjectRights);
 
 public sealed record Report(SecurityDescriptor Descriptor, string Canonical, Target Target, IReadOnlyList<PrincipalAccess> Access, IReadOnlyList<Finding> Findings);
 
@@ -34,6 +34,15 @@ public static class Analyzer
         ArgumentNullException.ThrowIfNull(target);
         var run = new Run(sd, target, options);
         return new Report(sd, SddlWriter.Write(sd, options), target, run.AccessTable(), run.Findings());
+    }
+
+    /// <summary>What a caller holding <paramref name="token"/> can do, computed as for the access table.</summary>
+    public static PrincipalAccess AccessFor(SecurityDescriptor sd, Target target, AccessToken token, string display, SddlOptions? options = null)
+    {
+        ArgumentNullException.ThrowIfNull(sd);
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(token);
+        return new Run(sd, target, options).Entry(null, display, token);
     }
 
     private sealed class Run
@@ -67,25 +76,24 @@ public static class Analyzer
 
         public List<PrincipalAccess> AccessTable()
         {
+            return Named().Select(p => Entry(p, Principals.Describe(p, options), Token(Principals.TokenFor(p)))).ToList();
+        }
+
+        public PrincipalAccess Entry(Sid? principal, string display, AccessToken token)
+        {
             var nodes = IsDirectory ? ObjectTypeList() : [];
-            return Named().Select(p =>
+            var granted = AccessCheck.MaximumAllowed(assigned, token, nodes, mapping.All);
+            var r = nodes.Count > 0 ? AccessCheck.MaximumAllowed(assigned, token, mapping.All) : granted[0];
+            var objectRights = new List<string>();
+            for (var i = 2; i < nodes.Count; i++)
             {
-                var r = Rights(p);
-                var objectRights = new List<string>();
-                if (nodes.Count > 2)
+                var only = granted[i] & ~r;
+                if (only != 0)
                 {
-                    var granted = AccessCheck.MaximumAllowed(assigned, Token(Principals.TokenFor(p)), nodes, mapping.All);
-                    for (var i = 2; i < nodes.Count; i++)
-                    {
-                        var only = granted[i] & ~granted[0];
-                        if (only != 0)
-                        {
-                            objectRights.Add($"{string.Join(" ", ObjectKinds.Names(target.Kind, only))} on {DirectoryGuids.Describe(nodes[i].Type)}");
-                        }
-                    }
+                    objectRights.Add($"{string.Join(" ", ObjectKinds.Names(target.Kind, only))} on {DirectoryGuids.Describe(nodes[i].Type)}");
                 }
-                return new PrincipalAccess(p, Principals.Describe(p, options), r, r == 0 ? [] : ObjectKinds.Names(target.Kind, r), objectRights);
-            }).ToList();
+            }
+            return new PrincipalAccess(principal, display, r, r == 0 ? [] : ObjectKinds.Names(target.Kind, r), objectRights);
         }
 
         public List<Finding> Findings()
@@ -328,8 +336,9 @@ public static class Analyzer
         {
             var relevant = Enumerable.Range(0, aces.Count).Where(i => aces[i].IsAllow || aces[i].IsDeny).ToList();
             int? firstInversion = null;
+            // Pairs to try, by how likely one caller holds both SIDs; at most MaxOrderPairs of each.
+            var buckets = Enumerable.Range(0, 4).Select(_ => new List<(int I, int J)>()).ToArray();
             var interacting = false;
-            var tested = 0;
             for (var x = 0; x < relevant.Count; x++)
             {
                 for (var y = x + 1; y < relevant.Count; y++)
@@ -341,37 +350,42 @@ public static class Analyzer
                     }
                     firstInversion ??= j;
                     if (aces[i].IsAllow == aces[j].IsAllow || aces[i].IsInheritOnly || aces[j].IsInheritOnly
-                        || (mapped[i] & mapped[j]) == 0 || Holders(aces[i].Sid) is not { } hi || Holders(aces[j].Sid) is not { } hj)
+                        || (mapped[i] & mapped[j]) == 0 || HoldersOf(i) is null || HoldersOf(j) is null)
                     {
                         continue;
                     }
                     interacting = true;
-                    if (tested++ >= MaxOrderPairs)
+                    var bucket = buckets[Math.Max(Plausibility(aces[i].Sid), Plausibility(aces[j].Sid))];
+                    if (bucket.Count < MaxOrderPairs)
+                    {
+                        bucket.Add((i, j));
+                    }
+                }
+            }
+            // Try the likeliest callers first: a SYSTEM token does not also hold a user's SID.
+            foreach (var (i, j) in buckets.SelectMany(b => b).Take(MaxOrderPairs))
+            {
+                var token = PairToken(HoldersOf(i)!.Union(HoldersOf(j)!));
+                foreach (var nodes in TypeLists(aces[i].ObjectType, aces[j].ObjectType))
+                {
+                    var asWritten = AccessCheck.MaximumAllowed(assigned, token, nodes, mapping.All);
+                    var reordered = AccessCheck.MaximumAllowed(Canonical(), token, nodes, mapping.All);
+                    var k = Enumerable.Range(0, nodes.Count).FirstOrDefault(n => asWritten[n] != reordered[n], -1);
+                    if (k < 0)
                     {
                         continue;
                     }
-                    var token = PairToken(hi.Union(hj));
-                    foreach (var nodes in TypeLists(aces[i].ObjectType, aces[j].ObjectType))
-                    {
-                        var asWritten = AccessCheck.MaximumAllowed(assigned, token, nodes, mapping.All);
-                        var reordered = AccessCheck.MaximumAllowed(Canonical(), token, nodes, mapping.All);
-                        var k = Enumerable.Range(0, nodes.Count).FirstOrDefault(n => asWritten[n] != reordered[n], -1);
-                        if (k < 0)
-                        {
-                            continue;
-                        }
-                        var gained = asWritten[k] & ~reordered[k];
-                        var lost = reordered[k] & ~asWritten[k];
-                        var both = $"{Principals.Describe(aces[i].Sid, options)} and {Principals.Describe(aces[j].Sid, options)}";
-                        var effect = gained != 0
-                            ? $"gets {Names(gained)} as written, which canonical order would deny"
-                            : $"is refused {Names(lost)} as written, which canonical order would grant";
-                        var where = nodes[k].Type == Guid.Empty ? "" : $" on {DirectoryGuids.Describe(nodes[k].Type)}";
-                        findings.Add(new(Rules.NonCanonical, Severity.Medium,
-                            $"ACE {j + 1} {SddlWriter.FormatAce(aces[j], options)} belongs before ACE {i + 1} {SddlWriter.FormatAce(aces[i], options)}. A caller holding {both} {effect}{where}.",
-                            j + 1));
-                        return;
-                    }
+                    var gained = asWritten[k] & ~reordered[k];
+                    var lost = reordered[k] & ~asWritten[k];
+                    var both = $"{Principals.Describe(aces[i].Sid, options)} and {Principals.Describe(aces[j].Sid, options)}";
+                    var effect = gained != 0
+                        ? $"gets {Names(gained)} as written, which canonical order would deny"
+                        : $"is refused {Names(lost)} as written, which canonical order would grant";
+                    var where = nodes[k].Type == Guid.Empty ? "" : $" on {DirectoryGuids.Describe(nodes[k].Type)}";
+                    findings.Add(new(Rules.NonCanonical, Severity.Medium,
+                        $"ACE {j + 1} {SddlWriter.FormatAce(aces[j], options)} belongs before ACE {i + 1} {SddlWriter.FormatAce(aces[i], options)}. A caller holding {both} {effect}{where}.",
+                        j + 1));
+                    return;
                 }
             }
             if (firstInversion is { } f)
@@ -384,6 +398,13 @@ public static class Analyzer
                     f + 1));
             }
         }
+
+        private static int Plausibility(Sid sid) => sid == WellKnownSids.LocalSystem ? 3 : Principals.Classify(sid) switch
+        {
+            PrincipalClass.Broad => 0,
+            PrincipalClass.Privileged => 2,
+            _ => 1,
+        };
 
         private static AccessToken PairToken(IEnumerable<Sid> sids)
         {
@@ -437,6 +458,14 @@ public static class Analyzer
         /// The SIDs every caller matching <paramref name="sid"/> holds, or null for a SID no token
         /// holds (CREATOR OWNER and CREATOR GROUP outside inheritance).
         /// </summary>
+        private HashSet<Sid>?[]? holdersOf;
+
+        private HashSet<Sid>? HoldersOf(int ace)
+        {
+            holdersOf ??= aces.Select(a => Holders(a.Sid)).ToArray();
+            return holdersOf[ace];
+        }
+
         private HashSet<Sid>? Holders(Sid sid)
         {
             if (Principals.Classify(sid) == PrincipalClass.Placeholder)
@@ -468,7 +497,8 @@ public static class Analyzer
             for (var k = 0; k < aces.Count; k++)
             {
                 var a = aces[k];
-                if (a.IsInheritOnly || !(a.IsAllow || a.IsDeny))
+                // An inherited ACE is fixed on the parent, not here.
+                if (a.IsInheritOnly || a.IsInherited || !(a.IsAllow || a.IsDeny))
                 {
                     continue;
                 }
@@ -489,7 +519,7 @@ public static class Analyzer
                     findings.Add(new(rule, rule.Severity, $"{text} names no rights.", k + 1, a.Sid));
                     continue;
                 }
-                if (Holders(a.Sid) is not { } holders)
+                if (HoldersOf(k) is not { } holders)
                 {
                     continue;
                 }
@@ -517,8 +547,8 @@ public static class Analyzer
                 if ((mapped[k] & ~settled) == 0)
                 {
                     var why = a.IsDeny
-                        ? "every right it denies was granted earlier to a SID everyone it matches also holds"
-                        : "every right it grants was granted or denied earlier to a SID everyone it matches also holds";
+                        ? "on this object, every right it denies was granted earlier to a SID everyone it matches also holds"
+                        : "on this object, every right it grants was granted or denied earlier to a SID everyone it matches also holds";
                     findings.Add(new(rule, rule.Severity, $"{text}: {why}.", k + 1, a.Sid));
                 }
             }

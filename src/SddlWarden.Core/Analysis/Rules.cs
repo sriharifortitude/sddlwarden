@@ -59,11 +59,11 @@ public static class Rules
 
     public static readonly Rule IneffectiveDeny = new(
         "SW110", Severity.Low, "Deny ACE that never takes effect",
-        "Every right the deny names has already been granted, by an earlier ACE or by ownership, to a SID that everyone matching the deny also holds, or the deny names CREATOR OWNER or CREATOR GROUP on the object itself, or no rights at all. A deny only removes rights not granted before it.");
+        "Every right the deny names has already been granted, by an earlier ACE or by ownership, to a SID that everyone matching the deny also holds, or the deny names CREATOR OWNER or CREATOR GROUP on the object itself, or no rights at all. A deny only removes rights not granted before it. Inherited ACEs are left to the parent, where they can be fixed.");
 
     public static readonly Rule GrantsNothing = new(
         "SW111", Severity.Low, "ACE that grants nothing",
-        "An allow ACE that changes no one's access: its rights were already granted or denied by earlier ACEs to SIDs that everyone it matches also holds, or it names CREATOR OWNER or CREATOR GROUP without inherit-only, or it grants no rights once generic rights are mapped.");
+        "An allow ACE that changes no one's access: its rights were already granted or denied by earlier ACEs to SIDs that everyone it matches also holds, or it names CREATOR OWNER or CREATOR GROUP without inherit-only, or it grants no rights once generic rights are mapped. Judged on the object itself; inherited ACEs are left to the parent.");
 
     public static readonly Rule EmptyDacl = new(
         "SW112", Severity.Info, "Empty DACL",
