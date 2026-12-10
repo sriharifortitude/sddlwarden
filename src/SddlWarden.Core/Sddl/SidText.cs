@@ -16,7 +16,7 @@ internal static class SidText
         }
         var p = 2;
         var hex = HasHexPrefix(t, p);
-        if (!CrtNumbers.Parse(t, ref p, hex ? 16 : 10, false, out var revision) || revision != 1)
+        if (MinusFirst(t, p) || !CrtNumbers.Parse(t, ref p, hex ? 16 : 10, false, out var revision) || revision != 1)
         {
             return null;
         }
@@ -25,7 +25,7 @@ internal static class SidText
             return null;
         }
         p++;
-        if (!CrtNumbers.Parse(t, ref p, hex || HasHexPrefix(t, p) ? 16 : 10, true, out var authority)
+        if (MinusFirst(t, p) || !CrtNumbers.Parse(t, ref p, hex || HasHexPrefix(t, p) ? 16 : 10, true, out var authority)
             || authority > Sid.MaxAuthority)
         {
             return null;
@@ -72,6 +72,17 @@ internal static class SidText
 
     internal static Sid ParseStrict(string text) =>
         ParseLiteral(text) ?? throw new FormatException($"not a SID: {text}");
+
+    // Windows splits the SID at each '-' before converting, so a number cannot carry a minus sign
+    // (it would be a separator), although it can carry a plus sign and leading whitespace.
+    private static bool MinusFirst(string t, int p)
+    {
+        while (p < t.Length && CrtNumbers.IsSpace(t[p]))
+        {
+            p++;
+        }
+        return p < t.Length && t[p] == '-';
+    }
 
     private static bool HasHexPrefix(string t, int p) =>
         p + 1 < t.Length && t[p] == '0' && t[p + 1] is 'x' or 'X';
