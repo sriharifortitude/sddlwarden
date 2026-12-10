@@ -82,8 +82,8 @@ public static class Analyzer
         public PrincipalAccess Entry(Sid? principal, string display, AccessToken token)
         {
             var nodes = IsDirectory ? ObjectTypeList() : [];
-            var granted = AccessCheck.MaximumAllowed(assigned, token, nodes, mapping.All);
-            var r = nodes.Count > 0 ? AccessCheck.MaximumAllowed(assigned, token, mapping.All) : granted[0];
+            var r = principal is not null ? Rights(principal) : AccessCheck.MaximumAllowed(assigned, token, mapping.All);
+            var granted = nodes.Count > 2 ? AccessCheck.MaximumAllowed(assigned, token, nodes, mapping.All) : [];
             var objectRights = new List<string>();
             for (var i = 2; i < nodes.Count; i++)
             {
@@ -543,6 +543,10 @@ public static class Analyzer
                         continue;
                     }
                     settled |= mapped[i];
+                    if ((mapped[k] & ~settled) == 0)
+                    {
+                        break;
+                    }
                 }
                 if ((mapped[k] & ~settled) == 0)
                 {
