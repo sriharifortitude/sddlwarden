@@ -2,4 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/SddlWarden.Core/SddlWarden.Core.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SddlWarden.Oracle/SddlWarden.Oracle.csproj" />
+  </Folder>
 </Solution>
