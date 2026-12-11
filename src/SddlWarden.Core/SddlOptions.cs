@@ -19,6 +19,12 @@ public sealed record SddlOptions
     /// <summary>Refuse a relative alias that cannot be resolved, as Windows does outside a domain.</summary>
     public bool RejectUnresolvedAliases { get; init; }
 
+    /// <summary>
+    /// Aliases to read as unknown, as a Windows build older than the alias does. Only the oracle
+    /// tests set this, to compare against whichever Windows they run on.
+    /// </summary>
+    internal IReadOnlySet<string> AliasesUnknown { get; init; } = new HashSet<string>();
+
     private Sid? BaseFor(WellKnownSids.RelativeTo relative) => relative switch
     {
         WellKnownSids.RelativeTo.Domain => DomainSid,

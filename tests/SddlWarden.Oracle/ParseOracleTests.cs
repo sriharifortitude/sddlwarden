@@ -179,7 +179,7 @@ public sealed class ParseOracleTests(ITestOutputHelper output)
     public void Every_two_letter_SID_alias_means_what_it_means_to_Windows()
     {
         var mismatches = new List<string>();
-        int known = 0, domainOnly = 0;
+        int known = 0, domainOnly = 0, newer = 0;
         for (var a = 'A'; a <= 'Z'; a++)
         {
             for (var b = 'A'; b <= 'Z'; b++)
@@ -192,6 +192,10 @@ public sealed class ParseOracleTests(ITestOutputHelper output)
                     if (alias?.Relative is WellKnownSids.RelativeTo.Domain or WellKnownSids.RelativeTo.RootDomain)
                     {
                         domainOnly++;
+                    }
+                    else if (alias is not null && RecentAliasesMissingHere.Contains(code))
+                    {
+                        newer++;
                     }
                     else if (alias is not null)
                     {
@@ -208,7 +212,8 @@ public sealed class ParseOracleTests(ITestOutputHelper output)
             }
         }
         Report(output, $"aliases: all 676 two-letter codes tried; {known} known to this Windows and identical in sddlwarden; "
-            + $"{domainOnly} domain-relative aliases refused by Windows outside a domain; mismatches: {mismatches.Count}");
+            + $"{domainOnly} domain-relative aliases refused by Windows outside a domain; "
+            + $"{newer} newer than this Windows ({string.Join(", ", RecentAliasesMissingHere)}); mismatches: {mismatches.Count}");
         Assert.True(mismatches.Count == 0, string.Join("\n", mismatches));
     }
 }

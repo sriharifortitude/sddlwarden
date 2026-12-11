@@ -22,8 +22,20 @@ public sealed class WindowsFactAttribute : FactAttribute
 internal static class Oracle
 {
     /// <summary>
+    /// Aliases that recent Windows builds added and older ones refuse. Build 26300 knows AG;
+    /// the windows-latest runner does not. An alias missing here that this Windows lacks is a
+    /// mismatch, so the list cannot hide a wrong entry in the alias table.
+    /// </summary>
+    internal static readonly IReadOnlySet<string> RecentAliases = new HashSet<string> { "AG" };
+
+    /// <summary>The recent aliases this Windows does not know yet.</summary>
+    internal static readonly IReadOnlySet<string> RecentAliasesMissingHere =
+        RecentAliases.Where(code => Native.SidBytes(code) is null).ToHashSet();
+
+    /// <summary>
     /// The options under which sddlwarden should read SDDL exactly as this machine does: LA and LG
-    /// resolve against its account domain, and the domain aliases fail, as they do outside a domain.
+    /// resolve against its account domain, the domain aliases fail, as they do outside a domain,
+    /// and aliases newer than this Windows are unknown.
     /// </summary>
     internal static readonly SddlOptions ThisMachine = MachineOptions();
 
@@ -34,6 +46,7 @@ internal static class Oracle
         {
             MachineSid = Sid.Parse(la[..la.LastIndexOf('-')]),
             RejectUnresolvedAliases = true,
+            AliasesUnknown = RecentAliasesMissingHere,
         };
     }
 

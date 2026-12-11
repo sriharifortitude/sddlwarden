@@ -272,7 +272,7 @@ job summary.
 | Mutants of those: one to four edits each (characters deleted, replaced or inserted, a slice copied, the string cut short or spliced onto another) | 500,000 | 34,440 identical, 465,552 refused by both, 8 deliberate differences, 0 disagreements |
 | Every UTF-16 code unit at 14 positions where the parser reads numbers and separators | 917,490 | 1,038 identical, 916,452 refused by both, 0 disagreements |
 | Canonical forms read back by both | 9,789 | all unchanged |
-| Two-letter SID aliases | all 676 | 54 known to Windows and identical here; 15 domain-relative ones, which Windows refuses outside a domain and sddlwarden keeps symbolic until given a domain SID; 0 mismatches |
+| Two-letter SID aliases | all 676 | 54 known to Windows and identical here; 15 domain-relative ones, which Windows refuses outside a domain and sddlwarden keeps symbolic until given a domain SID; 0 mismatches (the CI image does not know `AG`; see "Windows versions" below) |
 | AuthzAccessCheck, MAXIMUM_ALLOWED, generated descriptors and tokens with deny-only SIDs | 100,000 | identical granted mask in 100,000 |
 | AuthzAccessCheck with an object type list | 100,000 descriptors, 349,718 per-node grants | 0 differences |
 | AccessCheck on the test process's own token (13 enabled SIDs, 2 deny-only) | 50,000 | 0 differences |
@@ -299,7 +299,7 @@ What the oracle found, all fixed in sddlwarden rather than in the test:
 - NTFS drops an allow ACE identical to an earlier one when a DACL is set, but not a repeated deny.
 - Registry GENERIC_EXECUTE maps to 0x20039, not to KEY_EXECUTE (0x20019).
 
-**Everywhere.** `tests/SddlWarden.Tests` holds 252 tests: Windows' answers for about 150
+**Everywhere.** `tests/SddlWarden.Tests` holds 253 tests: Windows' answers for about 150
 hand-picked strings (recorded, so Linux checks them too), access check and assignment
 cases each confirmed by the oracle, a case for each rule firing and not firing, and the CLI's
 exit status, inputs, escaping and output formats. Three property tests print their counts:
@@ -413,9 +413,14 @@ label is whatever someone named a file, key or group. What I checked in my own c
   1,820 different domain SIDs took about 4.5 seconds on a laptop (Release build), about one access
   check over the whole DACL per principal. Input is capped at 32 MiB per file or stdin, which
   bounds the number of descriptors, not the time.
-- **Windows versions.** The oracle ran on Windows 11 (build 26300) here. CI's `windows-latest`
-  is Windows Server; the alias list and parser quirks are assumed to be the same there, and the
-  oracle job is what will say otherwise.
+- **Windows versions.** The oracle ran on Windows 11 (build 26300) here and runs on CI's
+  `windows-latest`, which is Windows Server. They differ in one alias: `AG` (BUILTIN\Agent
+  Users, S-1-5-32-586) is known to build 26300 and refused by the CI image. sddlwarden reads
+  `AG`; when the oracle runs on a Windows that refuses it, the oracle tells sddlwarden to treat
+  `AG` as unknown too, so the two are compared on the same alias set. Only aliases on a short,
+  named list get that treatment, so any other alias Windows does not know is still a mismatch.
+  Older Windows releases were not tried, and sddlwarden does not change its alias set to
+  match the Windows that produced a descriptor.
 - **Fuzzing beyond generated input.** The property and oracle tests use seeded generators and
   mutation, not a coverage-guided fuzzer.
 

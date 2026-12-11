@@ -115,7 +115,7 @@ public static class SddlParser
             return false;
         }
         var alias = WellKnownSids.Find(t.Substring(p, 2));
-        if (alias is null)
+        if (alias is null || options.AliasesUnknown.Contains(alias.Code))
         {
             return false;
         }

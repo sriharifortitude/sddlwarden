@@ -205,6 +205,16 @@ public class ParserTests
     }
 
     [Fact]
+    public void An_alias_newer_than_the_Windows_compared_with_reads_as_unknown()
+    {
+        Assert.Equal("S-1-5-32-586", SddlParser.Parse("O:AG").Owner!.ToString());
+        var older = new SddlOptions { AliasesUnknown = new HashSet<string> { "AG" } };
+        Assert.Throws<SddlParseException>(() => SddlParser.Parse("O:AG", older));
+        Assert.Throws<SddlParseException>(() => SddlParser.Parse("D:(A;;GA;;;AG)", older));
+        Assert.Equal("S-1-5-32-544", SddlParser.Parse("O:BA", older).Owner!.ToString());
+    }
+
+    [Fact]
     public void A_parse_error_says_where()
     {
         var e = Assert.Throws<SddlParseException>(() => SddlParser.Parse("O:BAD:(A;;ZZ;;;WD)"));
