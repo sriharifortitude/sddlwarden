@@ -1,0 +1,11 @@
+{
+  "stryker-config": {
+    "project": "SddlWarden.Core.csproj",
+    "test-projects": ["SddlWarden.Tests.csproj"],
+    "test-case-filter": "FullyQualifiedName!~PropertyTests",
+    "coverage-analysis": "perTest",
+    "mutation-level": "Standard",
+    "reporters": ["progress", "json", "markdown"],
+    "thresholds": { "high": 80, "low": 60, "break": 0 }
+  }
+}
