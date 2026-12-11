@@ -91,7 +91,7 @@ public static class Program
         }
         catch (InputException e)
         {
-            stderr.WriteLine($"sddlwarden: {e.Message}");
+            stderr.WriteLine($"sddlwarden: {Text.Escape(e.Message)}");
             stderr.WriteLine("Run 'sddlwarden --help' for usage.");
             return 2;
         }
@@ -107,7 +107,7 @@ public static class Program
         }
         catch (InputException e)
         {
-            stderr.WriteLine($"sddlwarden: {e.Message}");
+            stderr.WriteLine($"sddlwarden: {Text.Escape(e.Message)}");
             return 2;
         }
         if (items.Count == 0)
@@ -306,7 +306,7 @@ public static class Program
         }
         catch (SddlParseException e)
         {
-            return new Result(item, null, null, $"not valid SDDL at character {e.Position + 1}: {e.Message}");
+            return new Result(item, null, null, $"not valid SDDL at character {e.Position + 1}: {Text.Escape(Text.Shorten(e.Message))}");
         }
         Sid? objectSid = null;
         if (item.ObjectSid is not null)

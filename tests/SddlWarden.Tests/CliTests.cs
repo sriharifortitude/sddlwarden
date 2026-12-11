@@ -77,6 +77,16 @@ public class CliTests
     }
 
     [Fact]
+    public void Input_quoted_in_an_error_is_escaped_and_shortened()
+    {
+        var (code, _, err) = Run("", "D:(\u001b[2J" + new string('x', 500) + ";;GA;;;WD)");
+        Assert.Equal(2, code);
+        Assert.DoesNotContain('\u001b', err);
+        Assert.Contains("\\u{001B}[2J", err, StringComparison.Ordinal);
+        Assert.True(err.Length < 400, err);
+    }
+
+    [Fact]
     public void Escaping_leaves_ordinary_text_and_paired_surrogates_alone()
     {
         Assert.Equal("C:\\Users\\Zo\u00EB\\\u6587\u6863 \U0001F600", Text.Escape("C:\\Users\\Zo\u00EB\\\u6587\u6863 \U0001F600"));

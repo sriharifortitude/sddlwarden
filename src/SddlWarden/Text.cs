@@ -33,6 +33,9 @@ internal static class Text
         return sb?.ToString() ?? s;
     }
 
+    /// <summary>A message that may quote the input, cut to a length that fits on a line.</summary>
+    public static string Shorten(string s, int max = 200) => s.Length <= max ? s : s[..max] + "...";
+
     private static bool IsUnsafe(char c) =>
         c < 0x20 || c is >= '\u007F' and <= '\u009F'
         || c is '\u061C' or '\u200B' or '\u200C' or '\u200D' or '\u200E' or '\u200F' or '\u2028' or '\u2029' or '\uFEFF'
