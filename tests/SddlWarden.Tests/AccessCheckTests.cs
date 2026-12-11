@@ -133,6 +133,8 @@ public class AccessCheckTests
             Dacl(Assignment.Apply(sd, ObjectKind.Service)));
         var trimmed = SddlParser.Parse("O:BAD:(A;;0x1F01FF;;;WD)");
         Assert.Equal("D:(A;;KA;;;WD)", Dacl(Assignment.Apply(trimmed, ObjectKind.RegistryKey)));
+        Assert.Equal("D:(A;;FA;;;WD)", Dacl(Assignment.Apply(SddlParser.Parse("O:BAD:(A;;0x1F03FF;;;WD)"), ObjectKind.File)));
+        Assert.Equal("D:(A;;FA;;;WD)", Dacl(Assignment.Apply(SddlParser.Parse("O:BAD:(A;;0x1F01FF;;;WD)"), ObjectKind.Service)));
         var nul = SddlParser.Parse("O:BAD:NO_ACCESS_CONTROL");
         Assert.Same(nul, Assignment.Apply(nul, ObjectKind.File));
     }
@@ -148,6 +150,7 @@ public class AccessCheckTests
     [InlineData(ObjectKind.DirectoryObject, 0x40000000u, 0x20028u)]
     [InlineData(ObjectKind.DirectoryObject, 0x10000001u, 0xF01FFu)]
     [InlineData(ObjectKind.File, 0xC0000000u, 0x12019Fu)]
+    [InlineData(ObjectKind.File, 0x80000001u, 0x120089u)]
     [InlineData(ObjectKind.RegistryKey, 0xA0000000u, 0x20039u)]
     [InlineData(ObjectKind.Service, 0x60000000u, 0x20172u)]
     public void Generic_mappings_are_the_types_own(ObjectKind kind, uint generic, uint mapped)
